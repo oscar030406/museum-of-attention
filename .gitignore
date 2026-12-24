@@ -1,9 +1,3 @@
+__pycache__/
 vendor-build/node_modules/
 curation/cache/
-HANDOFF.md
-__pycache__/
-*.pyc
-docs/screenshots/
-dist/
-.playwright-cli/
-prototypes/ref-slide/

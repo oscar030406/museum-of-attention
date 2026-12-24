@@ -1,44 +1,16 @@
-<div align="center">
-
-<img src="site/assets/emblem.svg" width="72" alt="">
-
 # Museum of Attention
 
-**A walk through the history of attention modules, 2013–2026.**
+[中文](README.zh-CN.md)
 
-[Visit the museum](https://attention.chenmingkun.cn) · [简体中文](README.zh-CN.md)
+A static website about attention modules. It lists 1,500 modules from papers published between 2013 and 2026 and tells their history in eight rooms, ordered by time. Each module has a label with a structure diagram, a short introduction, the paper, the code repository, the licence and the test result. The pages are in English and Chinese.
 
-<img src="docs/images/home-dark.png" width="820" alt="The home page: the curator's opening note above a rose window with one petal per room">
+The site is at <https://attention.chenmingkun.cn>.
 
-</div>
-
-## What this is
-
-A static website that presents a personal library of attention modules as a museum. The collection holds more than 1,200 modules, and it grows as the library grows. Each exhibit has a label with the paper's own figure, a short introduction in Chinese and English, links to the paper and the code, and the earlier and later work it connects to.
-
-The centre of the site is a guided tour in eight rooms. It tells how one computation, a score for every position followed by a weighted sum, went from a patch on a translation model in 2014 to the whole network in 2017, and what the field has done about its costs since then.
-
-## What you can do there
-
-| Page | What it shows |
-|---|---|
-| **Tour** | Eight rooms in order of time. Each wall text names the exhibits it talks about. |
-| **Objects** | Every exhibit, filtered by field, collection sweep, venue or year. |
-| **Timeline** | The collection year by year. |
-| **Connections** | A flat map of the whole collection and a 3D constellation of shared venues, repositories and years. |
-| **Numbers** | Counts by field, year, code source and licence. |
-| **About** | How the labels are made, where the code comes from, and how to ask for a figure to be removed. |
-
-The site has a light theme and a dark theme, and every page works in Chinese and English.
-
-<div align="center">
-<img src="docs/images/room-light.png" width="400" alt="Room 2 in the light theme">
-<img src="docs/images/map-dark.png" width="400" alt="The map of the collection in the dark theme">
-</div>
+![The home page, with the opening text and a rose window that stands for the eight rooms](docs/images/home.png)
 
 ## Run it locally
 
-The site is plain HTML, CSS and JavaScript. It needs no build step and requests nothing from other domains.
+You need Git and Python 3. The pages make no requests to other sites.
 
 ```bash
 git clone https://github.com/oscar030406/museum-of-attention.git
@@ -46,29 +18,47 @@ cd museum-of-attention
 python -m http.server 8780 -d site
 ```
 
-Then open <http://localhost:8780>.
+Then open <http://localhost:8780>. You should see the home page shown above.
 
-## How it is built
+## Correct an exhibit
 
+The easiest way is to open an issue with the ID at the top left of the label (for example `2015-Bahdanau-Attention`), what is wrong, and your source.
+
+You can also edit the files in `curation/` and open a pull request. Most of them use the exhibit ID as the key:
+
+| To change | File | Fields |
+|---|---|---|
+| Introduction | `texts.json` | `mechanism_en` in English, `mechanism_zh` in Chinese |
+| Test result | `texts.json` | `check_en` in English, `check_zh` in Chinese |
+| Paper title, authors, venue | `corrections.json` | `title`, `authors`, `venue`; `null` clears the field |
+| Why a module was passed over | `skipped.json` | a key from `reasons`, or one sentence each in `zh` and `en` |
+| Number, caption, source and licence of a paper figure | `figures.json` | `fig_no`, `caption`, `source_url`, `license` |
+| Caption of a diagram I drew | `figures_house.json` | `caption_en`, `caption_zh`; the diagrams are in `site/figures/house/` |
+| Room | `rooms.json` | room keys are the `id` values in `story_rooms/` |
+| Tour text | `story_rooms/` | one file per room |
+
+Then rebuild the data and run the checks. This needs Python 3.10 or later and Node.js:
+
+```bash
+python build_data.py
+python check.py
 ```
-site/            the website: pages, styles, scripts, data, paper figures
-curation/        the curator's layer: tour text, introductions, figure list
-build_data.py    builds site/data/ from the module library and curation/
-check.py         rebuilds the data and runs every check
-make_rose.py     draws the rose window on the home page from Gothic tracery geometry
-make_ornaments.py  draws the emblem and frame ornaments
-fetch_figures.py   fetches each paper's architecture figure from arXiv
-```
 
-`build_data.py` reads a module library that is not part of this repository, so the data in `site/data/` is checked in as built. The maintenance notes are in [docs/MAINTAINING.zh-CN.md](docs/MAINTAINING.zh-CN.md) (Chinese).
+`check.py` prints `全部通过` ("all passed") on its last line when everything is fine. Commit the regenerated files in `site/data/` together with your edit. The year, the code repository and the licence are not stored in `curation/`, so please open an issue for those.
 
-## Figures and licences
+## Suggest an exhibit
 
-- **Code**: MIT, see [LICENSE](LICENSE).
-- **Tour text and exhibit introductions**: CC BY 4.0, see [LICENSE-CONTENT.md](LICENSE-CONTENT.md).
-- **Paper figures**: they belong to their authors. The museum shows each one as a quotation, with its figure number and a link to the paper. If you are an author and would prefer your figure not to appear here, write to <oscar353012@gmail.com> and it will be taken down.
-- **Ornaments**: the corner leaves and foliage bands come from A. C. Pugin's *Gothic Ornaments* (1854), in the public domain.
+Open an issue with links to the paper and the code repository. Exhibits come from my own module library, so a new one appears on the site only after I add it there. The library is not public because many of the upstream repositories in it state no licence.
 
-## Contributing
+## What the data covers
 
-Corrections are welcome: a wrong year, a mislabelled module, an introduction that misreads the paper, a missing landmark. Open an issue and name the exhibit by its accession number, which is printed on every label.
+- Of the 1,500 modules, I hold code for 1,368. Another 16 are to be rewritten from the paper. The other 116 were passed over, and their labels say why.
+- The site shows only the 44 pieces of code I wrote from papers. For other people's code it gives a link.
+- Not every module was compared with the official implementation. The test result on each label says what it was compared with and how large the difference was. Labels without a test record say "not recorded".
+- The modules rewritten from papers were not trained, and I did not reproduce the results reported in the papers.
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE), and the tour text and introductions under CC BY 4.0. Paper figures belong to their authors and are covered by neither. [LICENSE-CONTENT.md](LICENSE-CONTENT.md) (in Chinese) lists the terms for each kind of content.
+
+If you are an author and would prefer your figure not to appear here, write to <oscar353012@gmail.com> and I will take it down.

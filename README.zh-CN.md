@@ -1,44 +1,16 @@
-<div align="center">
-
-<img src="site/assets/emblem.svg" width="72" alt="">
-
 # 注意力博物馆
 
-**从 2013 年到 2026 年，把注意力模块的历史走一遍。**
+[English](README.md)
 
-[进馆参观](https://attention.chenmingkun.cn) · [English](README.md)
+这是一个介绍注意力模块的静态网站。它登记了 1500 个出自 2013 到 2026 年论文的模块，按年代分成八个展室讲它们的历史，每个模块有一张展签，写明结构图、简介、论文、代码仓库、许可证和测试结果。页面有中文和英文。
 
-<img src="docs/images/home-dark.png" width="820" alt="首页：馆长的开场白，下面是一扇玫瑰窗，一片花瓣对应一个展室">
+网站在 <https://attention.chenmingkun.cn>。
 
-</div>
-
-## 这是什么
-
-一个静态网站，把个人收藏的注意力模块办成一座博物馆。馆里有 1200 多个模块，收藏库扩充时馆藏跟着增加。每件展品有一张展签：论文里的结构图，一段中英文简介，论文和代码的链接，以及它的前作和后作。
-
-网站的主线是分八个展室的导览。它讲的是同一个计算的经历：给每个位置打一个分，再加权求和。2014 年它是翻译模型上的一个补丁，2017 年它自己成了整个网络，此后的工作大多在收拾它留下的代价。
-
-## 馆里有什么
-
-| 页面 | 内容 |
-|---|---|
-| **导览** | 八个展室，按年代排。每段展墙文字都点出它讲到的展品。 |
-| **展品** | 全部展品，可以按领域、收集方向、发表地点和年份筛选。 |
-| **时间线** | 逐年看馆藏。 |
-| **关系图** | 一张平面总图，和一个由共同的出处、仓库、年份连成的 3D 星团。 |
-| **统计** | 按领域、年份、代码来源和许可证计数。 |
-| **关于** | 展签怎么写成，代码从哪来，以及怎样要求撤下一张图。 |
-
-网站有浅色和深色两套主题，每一页都有中文和英文。
-
-<div align="center">
-<img src="docs/images/room-light.png" width="400" alt="浅色主题下的第二展室">
-<img src="docs/images/map-dark.png" width="400" alt="深色主题下的馆藏总图">
-</div>
+![网站首页：开场白和代表八个展室的玫瑰窗](docs/images/home.zh-CN.png)
 
 ## 在本机打开
 
-网站只有 HTML、CSS 和 JavaScript，没有构建步骤，运行时不请求别的域名。
+需要 Git 和 Python 3。页面运行时不请求别的网站。
 
 ```bash
 git clone https://github.com/oscar030406/museum-of-attention.git
@@ -46,29 +18,47 @@ cd museum-of-attention
 python -m http.server 8780 -d site
 ```
 
-然后打开 <http://localhost:8780>。
+然后用浏览器打开 <http://localhost:8780>，看到的就是上图的首页。
 
-## 仓库里有什么
+## 纠错
 
+最省事的办法是开一个 issue，写上展签左上角的馆藏号（例如 `2015-Bahdanau-Attention`）、哪里不对和依据。
+
+也可以直接改 `curation/` 里的文件再提 PR。这些文件大多用馆藏号作键：
+
+| 要改的内容 | 文件 | 写法 |
+|---|---|---|
+| 简介 | `texts.json` | `mechanism_zh` 是中文，`mechanism_en` 是英文 |
+| 测试结果 | `texts.json` | `check_zh` 是中文，`check_en` 是英文 |
+| 论文题目、作者、发表在 | `corrections.json` | `title`、`authors`、`venue`，填 `null` 表示清空 |
+| 没收的原因 | `skipped.json` | 填 `reasons` 里的键，或者用 `zh` 和 `en` 写一句 |
+| 论文图的图号、题注、出处和许可 | `figures.json` | `fig_no`、`caption`、`source_url`、`license` |
+| 我画的结构图的说明 | `figures_house.json` | `caption_zh`、`caption_en`，图在 `site/figures/house/` |
+| 属于哪个展室 | `rooms.json` | 展室的键见 `story_rooms/` 里各文件的 `id` |
+| 导览稿 | `story_rooms/` | 每个展室一个文件 |
+
+改完后重新生成数据并检查。这一步需要 Python 3.10 以上和 Node.js：
+
+```bash
+python build_data.py
+python check.py
 ```
-site/              网站：页面、样式、脚本、数据、论文图
-curation/          馆长手写层：导览稿、简介、论文图清单
-build_data.py      从模块库和 curation/ 生成 site/data/
-check.py           重新生成数据并跑全部检查
-make_rose.py       按哥特花格的作图法画首页的玫瑰窗
-make_ornaments.py  画馆徽和画框纹样
-fetch_figures.py   从 arXiv 取每篇论文的结构图
-```
 
-`build_data.py` 读的模块库不在这个仓库里，所以 `site/data/` 里的数据是生成后直接入库的。维护手册在 [docs/MAINTAINING.zh-CN.md](docs/MAINTAINING.zh-CN.md)。
+`check.py` 最后一行是「全部通过」就可以提交，`site/data/` 里重新生成的文件也要一起提交。年份、代码仓库和许可证不在 `curation/` 里，这几项有错请开 issue。
 
-## 图和许可
+## 加展品
 
-- **代码**：MIT，见 [LICENSE](LICENSE)。
-- **导览稿和展品简介**：CC BY 4.0，见 [LICENSE-CONTENT.md](LICENSE-CONTENT.md)。
-- **论文图**：版权归原作者。馆里把每张图当作介绍论文时的引用，写明论文里的图号并链接到原文。如果你是作者，不愿意自己的图出现在这里，请写信到 <oscar353012@gmail.com>，我会撤下。
-- **纹样**：画框的角花和花叶带出自 A. C. Pugin 的《哥特纹样》（1854 年版），已进入公有领域。
+请开一个 issue，写上论文链接和代码仓库的地址。展品的底稿来自我的模块收藏库，要由我收进库里才会出现在网站上。收藏库没有公开，因为里面不少上游代码没有写明许可证。
 
-## 参与
+## 数据的范围
 
-欢迎指出错误：年份不对，模块归错了类，简介读错了论文，漏了哪件里程碑。请开一个 issue，并写上展品的馆藏号，它印在每张展签上。
+- 1500 个模块里，1368 个收了代码，16 个打算照论文重写，116 个没有收，展签上写了原因。
+- 网站只展示我照论文写的 44 份代码，别人的代码只给链接。
+- 不是每份代码都和官方实现对照过。展签的「测试结果」写明了和什么对照、差多少。没有测试记录的写「缺」。
+- 照论文重写的模块没有经过训练，也没有复现论文里的指标。
+
+## 许可
+
+代码按 [MIT](LICENSE) 许可开放，导览稿和展品简介按 CC BY 4.0 开放。论文图的版权归原作者，不在这两份许可里。各类内容的许可见 [LICENSE-CONTENT.md](LICENSE-CONTENT.md)。
+
+如果你是论文作者，不愿意自己的图出现在这里，请写信到 <oscar353012@gmail.com>，我会撤下。
