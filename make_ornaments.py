@@ -61,26 +61,6 @@ def tiles(c: dict) -> str:
             f'<defs><g id="e">{edge}</g><g id="c">{corner}</g></defs>{placed}</svg>\n')
 
 
-def public_domain_ornaments() -> None:
-    """把公版纹样（prototypes/gothic/ornaments/，出处见那里的 README）放进站内。
-
-    角花原件是左上角的朝向，另外三个角用镜像得到。样式表把它们当蒙版用，颜色由主题变量给。
-    """
-    src = OUT.parent.parent / "prototypes" / "gothic" / "ornaments"
-    dst = OUT / "ornaments"
-    dst.mkdir(exist_ok=True)
-    corner = (src / "corner-leaf.svg").read_text(encoding="utf-8")
-    head, rest = corner.split(">", 1)
-    w, h = (float(v) for v in head.split('viewBox="')[1].split('"')[0].split()[2:])
-    flips = {"tl": "", "tr": f"translate({w} 0) scale(-1 1)", "bl": f"translate(0 {h}) scale(1 -1)", "br": f"translate({w} {h}) scale(-1 -1)"}
-    for key, tf in flips.items():
-        body = rest.rsplit("</svg>", 1)[0]
-        (dst / f"corner-{key}.svg").write_text(f'{head}><g transform="{tf}">{body}</g></svg>' if tf else corner, encoding="utf-8")
-    for name in ("divider-rosette.svg", "band-foliage.svg", "README.md"):
-        (dst / name).write_text((src / name).read_text(encoding="utf-8"), encoding="utf-8")
-    print(f"ornaments: {len(list(dst.iterdir()))} files")
-
-
 def emblem() -> None:
     """馆徽：一张 4×4 的因果注意力权重图。
 
@@ -115,7 +95,6 @@ def emblem() -> None:
 
 def main() -> None:
     emblem()
-    public_domain_ornaments()
     for name, colours in PALETTES.items():
         svg = tiles(colours)
         (OUT / f"frame-{name}.svg").write_text(svg, encoding="utf-8")

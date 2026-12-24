@@ -1,0 +1,173 @@
+{
+ "reasons": {
+  "no_license": {
+   "zh": "作者没有给这段代码写明许可证，所以不转载。",
+   "en": "The authors state no licence for this code, so it is not redistributed here."
+  },
+  "gpu_only": {
+   "zh": "官方实现只能用 CUDA 或 Triton 在 GPU 上运行，没有能在 CPU 上核对的版本。",
+   "en": "The official implementation runs only on a GPU through CUDA or Triton, and no version can be checked on a CPU."
+  },
+  "no_author_code": {
+   "zh": "没有找到论文作者公开的代码。",
+   "en": "No code published by the authors of the paper was found."
+  },
+  "paper_conflict": {
+   "zh": "论文里的公式和图或正文互相矛盾，照论文写不出唯一的实现。",
+   "en": "The equations in the paper contradict its figures or text, so the paper does not define a single implementation."
+  },
+  "not_separable": {
+   "zh": "裁剪逻辑写在整个语言模型的解码循环里，拆不成独立模块。",
+   "en": "The pruning is written into the decoding loop of the whole language model and cannot be separated into a module."
+  },
+  "no_paper": {
+   "zh": "只有产品发布页和模型卡，没有找到介绍它的论文。",
+   "en": "Only a product page and a model card were found, not a paper that describes it."
+  }
+ },
+ "exhibits": {
+  "2016-HieCoAtten-VQA": "no_license",
+  "2017-AFM-Pairwise-Interaction-Attention": "no_license",
+  "2017-NARM-Session-Attention": "no_license",
+  "2018-GaAN": "no_license",
+  "2018-STAMP-Short-Term-Priority-Attention": "no_license",
+  "2018-TTS-Forward-Attention-with-Transition-Agent": "no_author_code",
+  "2019-Fi-GNN-Field-Graph-Attention": "no_license",
+  "2019-GraphWriter-Contextualized-Graph-Attention": "no_license",
+  "2019-HGAT-Text-Classification": "no_license",
+  "2019-MILk-Attention": "no_author_code",
+  "2019-MirrorGAN-GLAM": "no_license",
+  "2019-RepeatNet-Repeat-Explore-Attention": "no_license",
+  "2019-SAGPool": "no_license",
+  "2019-SPAGAN": "no_license",
+  "2019-SR-GNN-Session-Readout-Attention": "no_license",
+  "2020-ComiRec-Multi-Interest-Self-Attention": "no_license",
+  "2020-DCA-Dynamic-Convolution-Attention": "no_author_code",
+  "2020-DMR-Target-and-User-Interest-Attention": "no_license",
+  "2020-DySAT": "no_license",
+  "2020-FFA-Net-FA": "no_license",
+  "2020-GCE-GNN-Global-Context-Attention": "no_license",
+  "2020-GTrXL-GRU-Gating": "no_author_code",
+  "2020-MAGNN": "no_license",
+  "2020-Qatten-Multi-Agent-Value-Attention": "no_license",
+  "2020-TiSASRec-Time-Interval-Attention": "no_license",
+  "2021-DGL-EGATConv": "no_license",
+  "2021-Gophormer": "no_license",
+  "2021-GraphiT": "no_license",
+  "2021-MAGNA": "no_license",
+  "2021-PCT-Offset-Attention": "no_license",
+  "2021-PoseFormer-Spatial-Temporal-Attention": "no_license",
+  "2021-SMCA-Spatial-Modulation": "no_license",
+  "2021-SpecTr-Sparse-Spectral-Attention": "no_license",
+  "2021-TransFuse-BiFusion": "no_license",
+  "2021-Voxel-Transformer-VoTr": "no_license",
+  "2022-BIT-Bitemporal-Attention": "no_license",
+  "2022-CaraNet-Axial-Reverse-Attention": "no_license",
+  "2022-CoCa-Attentional-Pooler": "no_author_code",
+  "2022-HUMUS-Net-Multiscale-Attention": {
+   "zh": "它用到的 Swin-Unet 代码没有写明许可证。",
+   "en": "It uses code from Swin-Unet, which states no licence."
+  },
+  "2022-MALUNet-IEA": "no_license",
+  "2022-MAT-RL-Multi-Agent-Decoder-Attention": "no_license",
+  "2022-MixSTE-Per-Joint-Temporal-Attention": "no_license",
+  "2022-PanFormer-Panchromatic-Cross-Attention": "no_license",
+  "2022-SNR-Aware-Transformer": "no_license",
+  "2022-SSFTT": "no_license",
+  "2022-STOSA-Wasserstein-Self-Attention": "no_license",
+  "2022-TransDreamer-Causal-World-Model-Attention": "no_license",
+  "2022-UCTransNet-CTrans": "no_license",
+  "2023-BoxDiff-Attention-Constraints": "no_license",
+  "2023-ConDaFormer-Disassembled-Local-Attention": "no_license",
+  "2023-DDQ-Dense-Distinct-Query-Attention": "no_license",
+  "2023-DIFFormer": "no_license",
+  "2023-EDT-Shifted-Stripe-Attention": "no_license",
+  "2023-ExcelFormer-Directed-Feature-Attention": "no_license",
+  "2023-GNOT-Heterogeneous-Normalized-Attention": "no_license",
+  "2023-H2Former-Channel-and-Spatial-Attention": {
+   "zh": "仓库里放的是 MIT 许可证，README 又写着仅限学术用途，两处说法矛盾。",
+   "en": "The repository carries an MIT licence, but its README limits the code to academic use."
+  },
+  "2023-HINormer": "no_license",
+  "2023-LG-BPN-Dilated-Attention": "no_license",
+  "2023-MB-TaylorFormer-Taylor-Attention": "no_license",
+  "2023-MCPA-Cross-Perceptron": "no_license",
+  "2023-MISSFormer-MISS-Attention": "no_license",
+  "2023-MISSRec-Interest-Token-Attention": "no_license",
+  "2023-PADUT-Pixel-Adaptive-Attention": "no_license",
+  "2023-Polyp-PVT-Camouflage-Identification-Attention": {
+   "zh": "作者只许可研究和教育用途，没有写明能不能转载代码。",
+   "en": "The authors allow research and educational use only and do not say whether the code may be redistributed."
+  },
+  "2023-RDLUF-MixS2": "no_license",
+  "2023-SERT-Spectral-Enhanced-Rectangle-Attention": "no_license",
+  "2023-STORM-Latent-World-Model-Attention": "no_license",
+  "2023-SegCLIP-Semantic-Grouping-Attention": "no_license",
+  "2023-Trompt-Column-Importance-Attention": "no_author_code",
+  "2023-Uni-Mol-Pair-Biased-Attention": {
+   "zh": "还没有取得论文全文。",
+   "en": "The full paper has not been obtained yet."
+  },
+  "2024-3D-SAM-Adapter-Depth-Aware-Attention": "no_license",
+  "2024-BS-RoFormer-Band-Split-Attention": "no_author_code",
+  "2024-CANConv": "gpu_only",
+  "2024-CoBFormer": "no_license",
+  "2024-FastV": "not_separable",
+  "2024-FlashAttention-2": "gpu_only",
+  "2024-FlashAttention-3": "gpu_only",
+  "2024-Fredformer-Frequency-Attention": "no_license",
+  "2024-Gradformer": "no_license",
+  "2024-MIST-Convolutional-Attention-Mixing": "no_license",
+  "2024-MInference": "gpu_only",
+  "2024-Mllama-Gated-Cross-Attention": "no_paper",
+  "2024-PeLK": "paper_conflict",
+  "2024-Poseidon-ScOT-Attention": "no_license",
+  "2024-SPECAT": "paper_conflict",
+  "2024-ScratchFormer-Shuffled-Sparse-Attention": "no_license",
+  "2024-TMT-Channel-and-Spatiotemporal-Attention": "no_license",
+  "2025-CorrCLIP-Patch-Correlation-Attention": "no_license",
+  "2025-DeformTime-Deformable-Attention": "no_license",
+  "2025-DroPE": "no_license",
+  "2025-FoPE": "no_license",
+  "2025-GrokFormer": "no_license",
+  "2025-HubGT": "no_license",
+  "2025-InfiniteHiP": "gpu_only",
+  "2025-LION": {
+   "zh": "作者用的 EPFL 许可证禁止把代码片段并入其他程序。",
+   "en": "The authors' EPFL licence forbids merging parts of the code into other programs."
+  },
+  "2025-LServe": "gpu_only",
+  "2025-Llama-4-Temperature-Scaled-NoPE": "no_paper",
+  "2025-MB-TaylorFormer-V2-Linear-Attention": "no_license",
+  "2025-MCANet-MIR2025-Cross-Axis-Attention": {
+   "zh": "作者只许可非商业用途，没有写明能不能转载代码。",
+   "en": "The authors allow non-commercial use only and do not say whether the code may be redistributed."
+  },
+  "2025-QServe-Attention": "gpu_only",
+  "2025-SageAttention2": {
+   "zh": "作者没有公开论文里的 INT4 版本，论文的图和公式也对不上。",
+   "en": "The authors have not published the INT4 version in the paper, and its figure and equations disagree."
+  },
+  "2025-SageAttention3": "gpu_only",
+  "2025-SparseVLM": "not_separable",
+  "2026-ACTNet-Spatial-Frequency-Cross-Attention": {
+   "zh": "它用到的 Agent-PVT 代码没有写明许可证。",
+   "en": "It uses code from Agent-PVT, which states no licence."
+  },
+  "2026-DHSA-LLM": {
+   "zh": "论文的学习式路由要用到一个没有写明许可证的文件。",
+   "en": "The learned routing in the paper needs a file that states no licence."
+  },
+  "2026-FlashAttention-4": "gpu_only",
+  "2026-GSA": "paper_conflict",
+  "2026-Gated-KalmaNet": "gpu_only",
+  "2026-IET-Individualized-Exploratory-Attention": "no_license",
+  "2026-Inf-Dehaze-IBSSA": "no_license",
+  "2026-LinearNO-Physics-Attention": "no_license",
+  "2026-PEARL-Procrustes-Attention": "no_license",
+  "2026-ProxyAttn": "no_license",
+  "2026-SPAR-Resolution-Adaptive-Attention": "no_license",
+  "2026-SparseD": "no_license",
+  "2026-ViewTrans-Inter-View-Attention": "no_license"
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "2019-HAN": {
+  "authors": "Xiao Wang、Houye Ji、Chuan Shi、Bai Wang、Peng Cui、P. Yu、Yanfang Ye"
+ },
+ "2019-SGE": {
+  "title": "Spatial Group-wise Enhance: Improving Semantic Feature Learning in Convolutional Networks"
+ },
+ "2020-ECAPA-TDNN-Channel-Dependent-Attentive-Statistics-Pooling": {
+  "title": "ECAPA-TDNN: Emphasized Channel Attention, Propagation and Aggregation in TDNN Based Speaker Verification"
+ },
+ "2020-TGN-Temporal-Attention": {
+  "venue": "ICML Workshop on Graph Representation Learning and Beyond"
+ },
+ "2022-AASIST-Heterogeneous-Spectro-Temporal-Graph-Attention": {
+  "title": "AASIST: Audio Anti-Spoofing using Integrated Spectro-Temporal Graph Attention Networks"
+ },
+ "2022-RawNet3-Attentive-Statistics-Pooling": {
+  "title": "Pushing the limits of raw waveform speaker recognition"
+ },
+ "2023-CloMSFM": {
+  "title": "Rethinking Local Perception in Lightweight Vision Transformer"
+ },
+ "2023-HI-Diff-Latent-Prior-Cross-Attention": {
+  "title": "Hierarchical Integration Diffusion Model for Realistic Image Deblurring"
+ },
+ "2023-RestoreFormer-Multi-Scale-Key-Value-Attention": {
+  "title": "RestoreFormer++: Towards Real-World Blind Face Restoration from Undegraded Key-Value Pairs"
+ },
+ "2023-SPIN-Superpixel-Attention": {
+  "title": "Lightweight Image Super-Resolution with Superpixel Token Interaction"
+ },
+ "2024-SAM-Med3D-Three-Dimensional-Prompt-Attention": {
+  "venue": "ECCV Workshops"
+ },
+ "2024-SPAN-SR-Parameter-Free-Attention": {
+  "title": "Swift Parameter-free Attention Network for Efficient Super-Resolution"
+ },
+ "2024-VoiceCraft-Span-Infilling-Attention": {
+  "authors": "Puyuan Peng、Po-Yao Huang、Shang-Wen Li、Abdelrahman Mohamed、David Harwath"
+ },
+ "2025-MiniMax-01-Lightning-Attention": {
+  "title": "MiniMax-01: Scaling Foundation Models with Lightning Attention"
+ },
+ "2025-MiniMax-M1-Hybrid-Attention": {
+  "title": "MiniMax-M1: Scaling Test-Time Compute Efficiently with Lightning Attention"
+ },
+ "2025-ModernBERT-Alternating-Local-Attention": {
+  "title": "Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference"
+ },
+ "2025-SparseSA": {
+  "title": "Can We Get Rid of Handcrafted Feature Extractors? SparseViT: Nonsemantics-Centered, Parameter-Efficient Image Manipulation Localization through Spare-Coding Transformer"
+ },
+ "2025-TemAtt": {
+  "title": "FSTA-SNN:Frequency-Based Spatial-Temporal Attention Module for Spiking Neural Networks"
+ },
+ "2026-HCA": {
+  "authors": "DeepSeek-AI"
+ },
+ "2026-MultiAPI-Spoof-Local-Attention": {
+  "title": "MultiAPI Spoof: A Multi-API Dataset and Local-Attention Network for Speech Anti-spoofing Detection"
+ },
+ "2026-RF-DETR-Windowed-DINOv2-Attention": {
+  "title": "RF-DETR: Neural Architecture Search for Real-Time Detection Transformers"
+ },
+ "2026-SGILA": {
+  "title": null
+ },
+ "2026-TileSparse-Decode-Attention": {
+  "title": "TileSparse: Arithmetic-Intensity-Aware Sparse Attention for Compute-Bound LLM Decoding"
+ }
+}

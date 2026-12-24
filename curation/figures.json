@@ -5872,13 +5872,6 @@
   "source_url": "https://ar5iv.labs.arxiv.org/html/2307.10373",
   "license": "http://creativecommons.org/licenses/by/4.0/"
  },
- "2024-TransMatch-Local-Window-Cross-Attention": {
-  "file": "figures/2024-TransMatch-Local-Window-Cross-Attention.webp",
-  "fig_no": "Figure 1",
-  "caption": "(a) The proposed Swin Transformer builds hierarchical feature maps by merging image patches (shown in gray) in deeper layers and has linear computation complexity to input image size due to computation of self-attention only within each local window (shown in red). It can thus serve as a general-purpose backbone for both image classification and dense recognition tasks. (b) In contrast, previous vision Transformers [20] produce feature maps of a single low resolution and have quadratic computation complexity to input image size due to computation of self-attention globally.",
-  "source_url": "https://arxiv.org/html/2103.14030",
-  "license": "http://creativecommons.org/licenses/by/4.0/"
- },
  "2024-Transolver-Physics-Attention": {
   "file": "figures/2024-Transolver-Physics-Attention.webp",
   "fig_no": "Figure 3",
@@ -7921,13 +7914,6 @@
   "fig_no": "Figure 4",
   "caption": "The framework of SVOO consists of two stages for accelerating video generation. Offline stage (left): we profile the intrinsic attention sparsity of each transformer layer and derive a layer-wise sparsity schedule. Online stage (right): we perform bidirectional co-clustering to partition queries and keys into coupled blocks, and then select salient block pairs according to the offline schedule.",
   "source_url": "https://arxiv.org/html/2603.18636",
-  "license": "http://creativecommons.org/licenses/by/4.0/"
- },
- "2026-ScoPE-LLM": {
-  "file": "figures/2026-ScoPE-LLM.webp",
-  "fig_no": "Figure 1",
-  "caption": "Comparison of Softmax and SSMax, illustrating the issue of attention fading and the effectiveness of SSMax in preventing it. As the input vector size increases, the maximum value of the output vector produced by Softmax decreases, demonstrating the problem of attention fading. In contrast, SSMax keeps the maximum value close to 1, regardless of the input size. The input vector consists of -2 for all elements except the last, which is set to +3. The scaling parameter $s$ of SSMax is set to 0.43.",
-  "source_url": "https://arxiv.org/html/2501.19399",
   "license": "http://creativecommons.org/licenses/by/4.0/"
  },
  "2026-SeerAttention-R": {

@@ -304,11 +304,6 @@
     "caption_en": "Many query heads use one shared key and value stream, then a linear projection merges their contexts.",
     "caption_zh": "多个查询头共用一组键和值，再由线性投影合并各头的上下文。"
   },
-  "2019-RGAT": {
-    "file": "figures/house/2019-RGAT.svg",
-    "caption_en": "Relation-specific projections form edge scores, and grouped softmax weights mix source messages at each target node.",
-    "caption_zh": "关系专属的投影产生边打分，再用分组 Softmax 权重把源节点消息汇入目标节点。"
-  },
   "2019-Sparse-Seq2Seq": {
     "file": "figures/house/2019-Sparse-Seq2Seq.svg",
     "caption_en": "A threshold sets low alignment scores to zero, while the remaining scores form a sparse probability distribution over keys.",
@@ -1184,16 +1179,6 @@
     "caption_en": "Flow plus learned offsets sample keys and values from a nearby clip, and query scores select how to mix the sampled values.",
     "caption_zh": "光流与学习得到的偏移共同定位邻近片段中的键和值，再用查询分数加权混合采样值。"
   },
-  "2022-Stripformer-Strip-Attention": {
-    "file": "figures/house/2022-Stripformer-Strip-Attention.svg",
-    "caption_en": "Horizontal and vertical strip tokens attend along their respective axes, then restore the grid and fuse channels with a residual connection.",
-    "caption_zh": "横向和纵向条带令牌分别沿各自的轴做注意力，再恢复网格、拼接通道并加回输入。"
-  },
-  "2022-TTVSR-Trajectory-Aware-Attention": {
-    "file": "figures/house/2022-TTVSR-Trajectory-Aware-Attention.svg",
-    "caption_en": "Trajectory locations sample past features, then the best cosine match picks one time step per patch and scales the fused features.",
-    "caption_zh": "沿轨迹采样历史特征，用余弦相似度为每个图块选一个时刻，再按最高分缩放融合特征。"
-  },
   "2022-UNetFormer-GLTB": {
     "file": "figures/house/2022-UNetFormer-GLTB.svg",
     "caption_en": "Window attention and directional pooling collect wider context, then a convolution branch adds local detail before separable projection.",
@@ -1214,21 +1199,6 @@
     "caption_en": "Positive assignments become auxiliary decoder queries, with zero padding masked across all heads or sampled background queries filling the remaining slots.",
     "caption_zh": "把正样本分配整理成辅助解码查询。空位可补零并对所有头屏蔽，也可填入抽样的背景查询。"
   },
-  "2023-CTformer-Dilated-Token-Attention": {
-    "file": "figures/house/2023-CTformer-Dilated-Token-Attention.svg",
-    "caption_en": "Patch tokens mix twice with a dilated unfolding between rounds, then a final unfolding and projection return tokens alongside two skips.",
-    "caption_zh": "图像块令牌做两次注意力，中间用膨胀展开取样，最后再次展开并投影，连同两级跳连令牌返回。"
-  },
-  "2023-NGswin-N-Gram-Window-Attention": {
-    "file": "figures/house/2023-NGswin-N-Gram-Window-Attention.svg",
-    "caption_en": "Neighboring window summaries attend in both directions, then their merged context updates patch tokens before a second attention pass within each window.",
-    "caption_zh": "双向聚合邻窗摘要，把合并后的上下文加到每个窗口的令牌上，再做窗口内注意力。"
-  },
-  "2023-PIP-Prior-Prompt-Interaction": {
-    "file": "figures/house/2023-PIP-Prior-Prompt-Interaction.svg",
-    "caption_en": "A degradation label selects a prompt that modulates image features, and a learned restoration prompt reads those features through channel cross-attention.",
-    "caption_zh": "退化标签选择提示并调制图像特征，再由可学习的复原提示通过通道交叉注意力读取这些特征。"
-  },
   "2023-SigLIP-MAP-Head": {
     "file": "figures/house/2023-SigLIP-MAP-Head.svg",
     "caption_en": "A learned query pools image tokens through multi-head attention, then a residual MLP refines the resulting image vector.",
@@ -1248,11 +1218,6 @@
     "file": "figures/house/2024-ClearCLIP-Self-Self-Attention.svg",
     "caption_en": "The same query projection supplies both sides of the similarity matrix, whose softmax weights mix projected values into output tokens.",
     "caption_zh": "用同一查询投影计算相似度矩阵，再用 Softmax 权重混合投影后的值，得到输出令牌。"
-  },
-  "2024-HiT-SR-Spatial-Channel-Correlation": {
-    "file": "figures/house/2024-HiT-SR-Spatial-Channel-Correlation.svg",
-    "caption_en": "Each window correlates queries and values across compressed spatial positions and across channels, then restores the grid and fuses both results.",
-    "caption_zh": "窗口内的查询和值分别在压缩空间位置和通道上计算相关性，再恢复网格并融合两路结果。"
   },
   "2024-Right-chunk-Decoder-Only-ASR": {
     "file": "figures/house/2024-Right-chunk-Decoder-Only-ASR.svg",
@@ -1279,16 +1244,6 @@
     "caption_en": "Each two-frame window mixes all tokens by self-attention, then joins that result with both directions of cross-frame attention.",
     "caption_zh": "双帧窗口对全部令牌做自注意力，再与两个方向的跨帧注意力结果拼接。"
   },
-  "2024-X-Restormer-Cross-Scope-Attention": {
-    "file": "figures/house/2024-X-Restormer-Cross-Scope-Attention.svg",
-    "caption_en": "Channel attention first mixes feature channels, then spatial queries read larger overlapping neighborhoods and return a refined feature map.",
-    "caption_zh": "先做通道注意力，再让空间查询读取范围更大的重叠邻域，得到更新后的特征图。"
-  },
-  "2025-AdaIR-Frequency-Mining-Attention": {
-    "file": "figures/house/2025-AdaIR-Frequency-Mining-Attention.svg",
-    "caption_en": "An adaptive FFT split yields low and high features that read decoder values, gate each other, and feed a final cross-attention update.",
-    "caption_zh": "用自适应频谱掩码分出高低频。两路各自读取解码特征并相互门控，再做一次交叉注意力更新。"
-  },
   "2025-DFAT-Dual-Focus-Attention": {
     "file": "figures/house/2025-DFAT-Dual-Focus-Attention.svg",
     "caption_en": "Global match confidence and local neighbor similarity select spots whose pooled neighborhoods serve as keys and values for cross-attention.",
@@ -1298,11 +1253,6 @@
     "file": "figures/house/2025-EoMT-Masked-Query-Attention.svg",
     "caption_en": "Learned queries join patch tokens, predict segmentation masks, and use those masks to restrict query-to-patch attention in the final encoder blocks.",
     "caption_zh": "把可学习查询接到图块令牌前，用预测掩码限制查询可见的图块，再在编码器末段更新令牌。"
-  },
-  "2025-LYT-Net-Luminance-Denoising-Attention": {
-    "file": "figures/house/2025-LYT-Net-Luminance-Denoising-Attention.svg",
-    "caption_en": "Luminance features become spatial tokens whose multi-head attention mixes values across positions before restoring the feature map.",
-    "caption_zh": "把亮度特征整理成空间令牌，通过多头注意力混合各位置的值，再恢复成特征图。"
   },
   "2025-TabPFNv2-Row-Column-Attention": {
     "file": "figures/house/2025-TabPFNv2-Row-Column-Attention.svg",

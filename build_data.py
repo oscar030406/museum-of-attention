@@ -1,20 +1,17 @@
-"""注意力博物馆的数据生成脚本。
+"""生成网站的数据：site/data/museum.json 和 site/data/code.json。
 
-读库里的 INDEX.md、各模块 README.md、模块目录里的 .py 文件头，
-以及 工具与模板/模块收集/ 下的队列文件，写出 site/data/museum.json。
-只读这些来源，不改它们。字段取不到就记为缺失，不补写。
+展品的底稿来自我的模块收藏库。库没有公开，因为其中不少上游代码没有写明许可证。
+curation/ 里的文字和图盖在底稿上，字段含义见 README。
 
-另外合并 curation/ 下的馆长手写层：texts.part*.json（简介和英文文案）、figures.json（论文配图）、
-story.json（导览稿）、paper_citations.json（OpenAlex 引用）和 paper_dates.json（arXiv 首次提交日）。
-这些文件缺失时照常生成，只是少了对应内容。
-
-用法：python build_data.py            本机自用，带全部论文配图
-      python build_data.py --public   上线用，只带 Creative Commons 许可的配图
+用法：python build_data.py
+找不到收藏库时，用已有的 site/data/museum.json 当底稿，只重新应用 curation/。
+收藏库的位置取环境变量 MUSEUM_LIBRARY，没有设置时取上级目录里第一个含 INDEX.md 的。
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import re
 import sys
 from collections import Counter, defaultdict
@@ -23,15 +20,23 @@ from pathlib import Path
 from fetch_paper_metadata import identifiers
 
 HERE = Path(__file__).resolve().parent
-LIB = HERE.parent.parent                      # 收藏库的根目录，本项目在它下面两层
-COLLECT = LIB / "工具与模板" / "模块收集"
+CURATION = HERE / "curation"
+FIG_DIR = HERE / "site" / "figures"
 OUT_DIR = HERE / "site" / "data"
 
+
+def find_library() -> Path | None:
+    env = os.environ.get("MUSEUM_LIBRARY")
+    return next((p for p in ([Path(env)] if env else HERE.parents) if (p / "INDEX.md").is_file()), None)
+
+
+LIB = find_library()
+COLLECT = (LIB or HERE) / "工具与模板" / "模块收集"
 QUEUE = COLLECT / "队列.md"
 REPRO_QUEUE = COLLECT / "队列-论文复现.md"
 VERIFY_LOG = COLLECT / "验证记录.md"
 EXTEND_LOG = COLLECT / "扩队列记录.md"
-INDEX = LIB / "INDEX.md"
+INDEX = (LIB or HERE) / "INDEX.md"
 
 ARXIV_RE = re.compile(r"(?:arxiv\.org/(?:abs|pdf|html)/|arXiv[:：\s]*)(\d{4}\.\d{4,5})", re.I)
 DOI_RE = re.compile(r"(?:doi\.org/|DOI[:：\s]+)(10\.\d{4,9}/[^\s)\]，。|`]+)", re.I)
@@ -39,14 +44,6 @@ GH_RE = re.compile(r"github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)")
 COMMIT_RE = re.compile(r"\b[0-9a-f]{40}\b")
 YEAR_RE = re.compile(r"(?<!\d)(19[89]\d|20[0-3]\d)(?!\d)")
 LINK_RE = re.compile(r"\[([^\]]*)\]\(([^)]*)\)")
-
-SOURCE_TYPES = {
-    "author": "作者原版",
-    "port": "官方移植",
-    "repro": "照论文复现",
-    "third": "第三方整理",
-    "unknown": "来源未标明",
-}
 
 # 方向 a–k 的英文名，只用于界面显示；中文名从 扩队列记录.md 解析。
 DIRECTION_EN = {
@@ -114,13 +111,11 @@ MTYPE_EN = {
     "注意力与状态空间": "Attention and state space", "记忆、注意力": "Memory and attention",
 }
 GUO_EN = {"通道": "channel", "空间": "spatial", "时间": "temporal", "分支": "branch"}
-YEAR_SOURCE_EN = {"队列": "the collection queue", "README": "the README", "INDEX": "the library index",
-                  "arXiv 编号": "the arXiv ID", "代码文件名": "the code file name"}
-VER_SOURCE_EN = {"README": "the README", "验证记录.md": "the verification log", "队列-论文复现.md": "the rewrite queue"}
-VENUE_EN = {"技术报告": "Technical report", "arXiv 技术报告": "arXiv technical report", "作者项目": "Author project", "ECCV Workshops（论文集": "ECCV Workshops"}
-LICENSE_EN = {"未见明确许可证": "No clear license found", "通义千问协议": "Tongyi Qianwen License",
+VENUE_EN = {"技术报告": "Technical report", "arXiv 技术报告": "arXiv technical report", "作者项目": "Author project"}
+NO_LICENSE, OWN_LICENSE = "未见明确许可证", "作者自定的许可证，见代码仓库"
+LICENSE_EN = {NO_LICENSE: "No clear license found", OWN_LICENSE: "Custom license, see the repository", "通义千问协议": "Tongyi Qianwen License",
               "EPFL 非商业许可": "EPFL non-commercial license"}
-MECH_SOURCE_CURATOR = "馆长依据摘要撰写"
+REPRO_CHECK = "对照论文逐式检查过公式和张量维度，没有训练，也没有复现论文里的指标。"
 unmapped: dict[str, set] = defaultdict(set)     # 对照表里缺的取值，build 结束时打印
 
 
@@ -134,7 +129,7 @@ EN_TERMS: dict[str, dict] = {}
 
 
 def table_en(table: dict, kind: str, v: str | None) -> str | None:
-    if not EN_TERMS and (HERE / "curation" / "en_terms.json").is_file():     # 馆藏扩充带进来的取值，译文放在馆长层
+    if not EN_TERMS and (HERE / "curation" / "en_terms.json").is_file():     # 后来新增的取值，译文放在 curation/
         EN_TERMS.update(json.loads((HERE / "curation" / "en_terms.json").read_text(encoding="utf-8")))
     table = {**EN_TERMS.get(kind, {}), **table}
     if not v:
@@ -155,14 +150,25 @@ def guo_en(v: str | None) -> str | None:
     return None
 
 
-def license_en(key: str | None, raw: str | None) -> str | None:
-    """许可证英文名：能归成短名的用短名；「其他」取原文「·」「。」之前的部分再对照。"""
-    if not key:
-        return None
+def license_label(raw: str | None) -> str | None:
+    """展签上的许可证：常见许可证用短名，其余取原文里的名称。"""
+    key = license_key(raw)
     if key != "其他":
-        return LICENSE_EN.get(key, key)
-    head = re.split(r"\s*[·。]", raw or "", maxsplit=1)[0].strip()
-    return table_en(LICENSE_EN, "license", head)
+        return key
+    head = re.split(r"\s*[·。（，]", raw, maxsplit=1)[0].strip()
+    if head.startswith(("未见", "未找到", "未声明", "无可")):
+        return NO_LICENSE
+    return OWN_LICENSE if re.search(r"许可证?文件|子目录|作者限定|仓库的", head) else head
+
+
+def authors_zh(s: str | None) -> str | None:
+    """只留作者名，去掉跟在后面的出处和说明句。"""
+    if not s:
+        return None
+    s = re.sub(r"（[^）]*(?:首页|顺序|署名|全表)[^）]*）", "", s)
+    parts = [re.sub(r"^arXiv 列名作者为\s*", "", p.strip()) for p in s.split("。")]
+    keep = [p for p in parts if p and not re.search(r"发表于|发布于|出处|arXiv|DOI|会议论文|README|贡献者", p)]
+    return "。".join(keep) or None
 
 
 def authors_en(s: str | None) -> str | None:
@@ -179,7 +185,7 @@ def authors_en(s: str | None) -> str | None:
 def title_en(s: str | None) -> str | None:
     if not s:
         return None
-    s = re.sub(r"\s*-\s*副本$", "", s).replace("（", " (").replace("）", ")")
+    s = s.replace("（", " (").replace("）", ")")
     return ascii_only(s)
 
 
@@ -325,7 +331,6 @@ def load_extend_log() -> dict:
     directions: dict[str, dict] = {}
     main_ranges: list[tuple[int, int, list[tuple[str, int]]]] = []
     repro_ranges: list[tuple[int, int, list[tuple[str, int]]]] = []
-    pending: list[str] = []
     for sec in re.split(r"\n(?=## )", text):
         rng = re.search(r"追加\s*\d+\s*条待收，序号\s*(\d+)[–-](\d+)", sec)
         rrng = re.search(r"论文复现队列追加\s*\d+\s*条候选，序号\s*(\d+)[–-](\d+)", sec)
@@ -338,10 +343,6 @@ def load_extend_log() -> dict:
         for letter, name, rest, mm, rr in items:
             d = directions.setdefault(letter, {"zh": name.strip("。 ")})
             d["scanned"] = True
-            d.setdefault("sources", [])
-            for l, u in LINK_RE.findall(rest):
-                if all(x["url"] != u for x in d["sources"]):
-                    d["sources"].append({"label": l, "url": u})
             main_counts.append((letter, int(mm.group(1)) if mm else 0))
             repro_counts.append((letter, int(rr.group(1)) if rr else 0))
         if rng:
@@ -353,7 +354,6 @@ def load_extend_log() -> dict:
             for letter, name in re.findall(r"([a-k])\. ([^，。]+)", pm.group(1)):
                 directions.setdefault(letter, {"zh": name.strip()})
                 directions[letter].setdefault("scanned", False)
-                pending.append(letter)
 
     def assign(ranges):
         m = {}
@@ -371,8 +371,7 @@ def load_extend_log() -> dict:
     for k, v in directions.items():
         v["en"] = DIRECTION_EN.get(k)
     return dict(directions=directions, main_map=assign(main_ranges),
-                repro_map=assign(repro_ranges),
-                pending=[k for k in sorted(directions) if not directions[k].get("scanned")])
+                repro_map=assign(repro_ranges))
 
 
 def load_queue(ext: dict) -> list[dict]:
@@ -440,26 +439,9 @@ def load_repro_queue(ext: dict) -> list[dict]:
     return out
 
 
-def load_verify_log() -> dict[str, str]:
-    """验证记录.md 里每个模块的「核对结论」列。键是表里的模块名。"""
-    out = {}
-    for sec in re.split(r"\n(?=## )", read(VERIFY_LOG)):
-        for c in md_rows(sec, "| 模块 |"):
-            if len(c) >= 2:
-                out[c[0].strip()] = strip_md(c[1])
-    return out
-
-
-def load_no_code_list() -> list[dict]:
-    text = read(QUEUE)
-    if "## 没有官方代码" not in text:
-        return []
-    sec = text.split("## 没有官方代码", 1)[1].split("\n## ", 1)[0]
-    out = []
-    for name, rest in re.findall(r"^- \*\*([^*]+)\*\*。(.*)$", sec, re.M):
-        out.append(dict(name=name, reason=strip_md(re.sub(r"\s*\[[^\]]*\]\([^)]*\)", "", rest)),
-                        url=first_link(rest)))
-    return out
+def load_verified() -> set[str]:
+    """验证记录.md 里核对过的模块名。"""
+    return {c[0].replace(" ", "").lower() for sec in re.split(r"\n(?=## )", read(VERIFY_LOG)) for c in md_rows(sec, "| 模块 |")}
 
 
 # ---------------------------------------------------------------- 读模块目录
@@ -523,6 +505,11 @@ def summarize_verification(text: str) -> str | None:
     pick = [x for x in key if x in (key[:1] + res[:1])] if res else (key or sents)[:2]
     s = "".join(pick).strip()
     return s[:220] + ("…" if len(s) > 220 else "") if s else None
+
+
+def contradictory(text: str | None) -> bool:
+    """一句说没做数值对照，另一句又给出差值，读者分不清做没做。这种要在 curation/texts.json 里写 check_zh。"""
+    return bool(text) and bool(re.search(r"未做|没有做数值对照", text)) and bool(re.search(r"差[^。]*?\d", text))
 
 
 def read_module_dir(path: str) -> dict:
@@ -643,13 +630,16 @@ class UF:
         self.p[self.find(a)] = self.find(b)
 
 
-def build(public: bool = False) -> tuple[dict, dict]:
+def build_from_library() -> tuple[list, list, dict, dict]:
+    """从收藏库读出展品、谱系、收集方向和自己写的代码。"""
     ext = load_extend_log()
     index = load_index()
     queue = load_queue(ext)
     repro = load_repro_queue(ext)
-    verify_log = load_verify_log()
+    verified = load_verified()
     rows = queue + repro
+    if repeated := [k for k, n in Counter((q["queue"], q["no"]) for q in rows).items() if n > 1]:
+        raise SystemExit(f"收集记录的序号重复：{repeated}")
     q_by_path = defaultdict(list)
     for q in rows:
         if q.get("path"):
@@ -705,7 +695,7 @@ def build(public: bool = False) -> tuple[dict, dict]:
 
     exhibits = []
     for cs, qs in groups.values():
-        exhibits.append(assemble(cs, qs, verify_log) if cs else assemble_pending(qs))
+        exhibits.append(assemble(cs, qs, verified) if cs else assemble_pending(qs))
 
     # 5. 唯一编号：年份 + 名称
     seen = Counter()
@@ -715,25 +705,41 @@ def build(public: bool = False) -> tuple[dict, dict]:
         seen[sid] += 1
         ex["id"] = sid if seen[sid] == 1 else f"{sid}-{seen[sid]}"
 
-    edges = build_lineage(exhibits)
-    story = apply_curation(exhibits, public)      # 在谱系之后：谱系的「备注写明」规则只看队列备注，不看手写简介
-    halls = build_halls(exhibits, ext)
-    census = build_census(exhibits, queue, repro, ext)
-    code = {}
-    for ex in exhibits:
-        for cp in ex["copies"]:
-            if "_codetext" in cp:
-                code[cp["path"]] = cp.pop("_codetext")
+    code = {cp["name_en"]: cp.pop("_codetext") for ex in exhibits for cp in ex["copies"] if "_codetext" in cp}
+    edges = build_lineage(exhibits)         # 在写入 curation 之前：谱系只看收集时的备注，不看后来写的简介
+    return exhibits, edges, ext["directions"], code
 
+
+def build_from_site() -> tuple[list, list, dict, dict]:
+    data = json.loads(read(OUT_DIR / "museum.json"))
+    return data["exhibits"], data["edges"], data["directions"], json.loads(read(OUT_DIR / "code.json"))
+
+
+def build() -> tuple[dict, dict]:
+    exhibits, edges, directions, code = build_from_library() if LIB else build_from_site()
+    story = apply_curation(exhibits)
+    exhibits = [publish(e) for e in sorted(exhibits, key=lambda e: (e["year"] or 9999, e["name_en"].lower()))]
     return dict(
         generated=dt.datetime.now().astimezone().isoformat(timespec="seconds"),
-        sources=[str(p.relative_to(LIB)).replace("\\", "/") for p in (INDEX, QUEUE, REPRO_QUEUE, VERIFY_LOG, EXTEND_LOG)],
-        source_types=SOURCE_TYPES, directions=ext["directions"], field_en=FIELD_EN,
-        exhibits=sorted(exhibits, key=lambda e: (e["year"] or 9999, e["name_en"].lower())),
-        edges=edges, halls=halls, census=census, graph=build_graph(exhibits, edges, ext),
-        story=story, public=public, contact=load_curation_json(CURATION / "site.json").get("contact") or None, citation_graph=build_citation_graph(exhibits),
-        paper_dates=build_paper_dates(exhibits),
+        directions=directions, field_en=FIELD_EN, exhibits=exhibits, edges=edges,
+        halls=build_halls(exhibits, directions), census=build_census(exhibits, directions),
+        graph=build_graph(exhibits, edges, directions), story=story,
+        contact=load_curation_json(CURATION / "site.json").get("contact"),
+        citation_graph=build_citation_graph(exhibits),
     ), code
+
+
+# 网站用到的字段。底稿里的其他字段只在生成时用，不写进 museum.json。
+EXHIBIT_FIELDS = ("id", "name_en", "name_zh", "title", "authors", "year", "venue", "arxiv", "doi", "paper_url",
+                  "status", "source_type", "repo", "repo_url", "license", "verification", "skip_reason", "mechanism", "figure",
+                  "halls", "direction", "room", "module_type", "domain", "guo", "missing", "copies", "en")
+COPY_FIELDS = ("name_en", "source_type", "repo", "repo_url", "commit", "source_file_url", "license", "verification", "code_files", "en")
+
+
+def publish(ex: dict) -> dict:
+    out = {k: ex.get(k) for k in EXHIBIT_FIELDS}
+    out["copies"] = [{k: c[k] for k in COPY_FIELDS if c.get(k)} for c in ex["copies"]]
+    return out
 
 
 def pick(*vals):
@@ -743,7 +749,7 @@ def pick(*vals):
     return None
 
 
-def assemble(cs: list[dict], qs: list[dict], verify_log: dict) -> dict:
+def assemble(cs: list[dict], qs: list[dict], verified: set) -> dict:
     # 主副本：作者原版 > 官方移植 > 照论文复现 > 其他；有 README 的优先
     order = {"author": 0, "port": 1, "repro": 2, "third": 3, "unknown": 4}
     cps = []
@@ -752,30 +758,20 @@ def assemble(cs: list[dict], qs: list[dict], verify_log: dict) -> dict:
         path = c["path"]
         st = source_type(path, idx, mod, q)
         ver = mod.get("verification")
-        ver_src = "README" if ver else None
         if st == "repro":
-            name = (q or {}).get("name_en") or (idx or {}).get("name_en", "")
-            lv = None
-            for k, v in verify_log.items():
-                if k.replace(" ", "").lower() in (name.replace(" ", "").lower(), base_name(name).replace(" ", "").lower()):
-                    lv = v
-            if lv:
-                ver, ver_src = lv, "验证记录.md"
-            elif q and q.get("verify"):
-                ver, ver_src = q["verify"], "队列-论文复现.md"
+            name = ((q or {}).get("name_en") or (idx or {}).get("name_en", "")).replace(" ", "").lower()
+            checked = (q or {}).get("verify") or {name, base_name(name)} & verified
+            ver = REPRO_CHECK if checked else None
         field, task = hall_of(path)
         cp = dict(
-            path=path, source_type=st, readme=mod.get("readme", False),
+            path=path, source_type=st,
             repo=pick(mod.get("repo"), (q or {}).get("repo")),
             repo_url=pick(mod.get("repo_url"), (q or {}).get("repo_url")),
             commit=mod.get("commit"),
             source_file_url=pick(mod.get("source_file_url"), (q or {}).get("source_file_url")),
-            license=pick(mod.get("license"), (q or {}).get("license")),
-            verification=ver, verification_source=ver_src,
-            index_source=(idx or {}).get("index_source"),
-            has_pdf=(idx or {}).get("has_pdf"), field=field, task=task,
+            license=license_label(pick(mod.get("license"), (q or {}).get("license"))),
+            verification=ver, field=field, task=task,
             name_zh=(idx or {}).get("name_zh"), name_en=(idx or {}).get("name_en") or (q or {}).get("name_en"),
-            in_index=idx is not None,
         )
         if mod.get("code"):
             cp["_codetext"] = mod["code"]
@@ -790,29 +786,28 @@ def assemble(cs: list[dict], qs: list[dict], verify_log: dict) -> dict:
 
     # 年份和出处：队列 > README 出处 > INDEX 论文出处 > arXiv 编号 > 文件名
     year = venue = None
-    ysrc = None
     cand = []
     if q and q.get("year"):
-        cand.append((q["year"], q["venue"], "队列"))
+        cand.append((q["year"], q["venue"]))
     for m in mods:
         y, v = parse_venue(m.get("venue_raw"))
         if y:
-            cand.append((y, v, "README"))
+            cand.append((y, v))
     for _, cp, c in cps:
         if c["idx"]:
             y, v = parse_venue(c["idx"]["venue_raw"])
             if y:
-                cand.append((y, v, "INDEX"))
+                cand.append((y, v))
     arx = pick(q and q.get("arxiv"), *[m.get("arxiv") for m in mods])
     if arx and year_from_arxiv(arx):
-        cand.append((year_from_arxiv(arx), None, "arXiv 编号"))
+        cand.append((year_from_arxiv(arx), None))
     for m in mods:
         if m.get("py_year"):
-            cand.append((m["py_year"], m.get("py_venue"), "代码文件名"))
+            cand.append((m["py_year"], m.get("py_venue")))
     if cand:
-        year, venue, ysrc = cand[0]
+        year, venue = cand[0]
         if not venue:
-            venue = next((v for y, v, _ in cand if y == year and v), None)
+            venue = next((v for y, v in cand if y == year and v), None)
     title = pick(q and q.get("title"), *[m.get("title") for m in mods], idx and idx.get("title"))
     fields = sorted({(cp["field"], cp["task"]) for _, cp, _ in cps if cp["field"]})
     if not fields and q:
@@ -822,8 +817,8 @@ def assemble(cs: list[dict], qs: list[dict], verify_log: dict) -> dict:
     ex = dict(
         name_en=base_name(pick(idx and idx["name_en"], q and q["name_en"]) or "?"),
         name_zh=pick(*[re.sub(r"（.*?）$", "", cp["name_zh"] or "") for _, cp, _ in cps]) or None,
-        title=title, year=year, venue=venue, year_source=ysrc,
-        authors=pick(*[m.get("authors") for m in mods]),
+        title=title, year=year, venue=venue,
+        authors=authors_zh(pick(*[m.get("authors") for m in mods])),
         arxiv=arx, doi=pick(q and q.get("doi"), *[m.get("doi") for m in mods]),
         paper_url=pick(q and q.get("paper_url"), *[m.get("paper_url") for m in mods]),
         module_type=idx["module_type"] if idx else None,
@@ -831,31 +826,21 @@ def assemble(cs: list[dict], qs: list[dict], verify_log: dict) -> dict:
         halls=[{"field": f, "task": t} for f, t in fields],
         direction=q.get("direction") if q else None,
         status="collected",
-        queue=[queue_ref(r) for r in sorted(qs, key=lambda r: (r["queue"], r["no"]))],
         mechanism=mechanism_of(q, qs),
-        formula=None,
         copies=[cp for _, cp, _ in cps],
     )
-    ex["mechanism_source"] = "队列备注" if ex["mechanism"] else None
     ex["source_type"] = main_cp["source_type"]
-    ex["license"] = license_key(main_cp["license"])
-    ex["license_note"] = main_cp["license"]
+    ex["license"] = main_cp["license"]
     ex["guo"] = pick(*[guo_of(r["note"]) for r in qs])
     ex["repo"] = main_cp["repo"]
     ex["repo_url"] = main_cp["repo_url"]
     ex["verification"] = main_cp["verification"]
-    ex["missing"] = missing_fields(ex)
     return ex
 
 
 def mechanism_of(q: dict | None, qs: list[dict]) -> str | None:
     rows = ([q] if q else []) + sorted(qs, key=lambda r: r["status"] == "跳过")
     return pick(*[r.get("mechanism") for r in rows])
-
-
-def queue_ref(r: dict) -> dict:
-    return dict(queue=r["queue"], no=r["no"], status=r["status"], segment=r["segment"],
-                note=r["note"] if r["status"] == "跳过" else None)
 
 
 def primary_row(qs: list[dict], paths: set | None = None) -> dict | None:
@@ -880,24 +865,19 @@ def assemble_pending(qs: list[dict]) -> dict:
     lic = pick(*[r.get("license") for r in [q] + qs])
     ex = dict(
         name_en=q["name_en"], name_zh=None, title=q["title"], year=q["year"], venue=q["venue"],
-        year_source="队列" if q["year"] else None, authors=None,
+        authors=None,
         arxiv=q["arxiv"], doi=q["doi"], paper_url=q["paper_url"], module_type=None, domain=None,
         halls=[{"field": f, "task": t}] if f else [], direction=pick(*[r.get("direction") for r in qs]),
-        status=st, queue=[queue_ref(r) for r in sorted(qs, key=lambda r: (r["queue"], r["no"]))],
+        status=st,
         mechanism=mechanism_of(q, qs),
-        skip_reason=q["note"] if st == "skipped" else None,
-        formula=None, copies=[],
-        source_type=None, license=license_key(lic), license_note=lic,
+        copies=[], source_type=None, license=license_label(lic),
         repo=pick(*[r.get("repo") for r in [q] + qs]), repo_url=pick(*[r.get("repo_url") for r in [q] + qs]), verification=None, guo=guo_of(q["note"]),
-        planned_source_type=("repro" if q["queue"] == "repro" else ("author" if q.get("repo") else None)),
     )
-    ex["mechanism_source"] = "队列备注" if ex["mechanism"] else None
-    ex["missing"] = missing_fields(ex)
     return ex
 
 
 def missing_fields(ex: dict) -> list[str]:
-    need = ["name_zh", "title", "year", "venue", "mechanism", "formula"]
+    need = ["name_zh", "title", "year", "venue", "mechanism"]
     if ex["status"] == "collected":
         need.append("verification")
         if ex["source_type"] != "repro":      # 照论文复现是自己写的，没有上游仓库和许可证
@@ -906,133 +886,91 @@ def missing_fields(ex: dict) -> list[str]:
     return [k for k in need if not ex.get(k)] + link
 
 
-# ---------------------------------------------------------------- 馆长手写层
-
-CURATION = HERE / "curation"
-FIG_DIR = HERE / "site" / "figures"
-
+# ---------------------------------------------------------------- curation/ 里的文字和图
 
 def load_curation_json(p: Path) -> dict:
-    """手写层由别的会话陆续写出。文件不存在时返回空表，写到一半读不成 JSON 时跳过并提示。"""
-    if not p.exists():
-        return {}
-    try:
-        return json.loads(read(p))
-    except json.JSONDecodeError as err:
-        print(f"跳过 curation/{p.name}：JSON 不完整（{err}）", file=sys.stderr)
-        return {}
+    return json.loads(read(p)) if p.exists() else {}
 
 
 def build_citation_graph(exhibits: list[dict]) -> dict:
     data = load_curation_json(CURATION / "paper_citations.json")
     lookup = data.get("identifiers", {})
     papers = defaultdict(list)
-    unmatched = {}
     for exhibit in exhibits:
-        ids = identifiers(exhibit)
-        works = {lookup[doi] for doi in ids if doi in lookup}
+        works = {lookup[doi] for doi in identifiers(exhibit) if doi in lookup}
         if len(works) == 1:
             papers[works.pop()].append(exhibit["id"])
-        else:
-            unmatched[exhibit["id"]] = "ambiguous" if works else "unresolved" if ids else "no_identifier"
 
     references = data.get("references", {})
     edges = [
-        dict(citing=citing, cited=cited, source_url=f"https://api.openalex.org/works/{citing}?select=id,referenced_works")
+        dict(citing=citing, cited=cited)
         for citing in sorted(papers)
         for cited in references.get(citing, [])
         if cited in papers and cited != citing
     ]
-    return dict(provider="OpenAlex", license="CC0-1.0", works=dict(sorted(papers.items())),
-                edges=edges, unmatched=unmatched)
+    return dict(provider="OpenAlex", license="CC0-1.0", works=dict(sorted(papers.items())), edges=edges)
 
 
-def build_paper_dates(exhibits: list[dict]) -> dict:
-    data = load_curation_json(CURATION / "paper_dates.json")
-    dates = data.get("arxiv_v1_submitted", {})
-    arxiv = {exhibit["arxiv"] for exhibit in exhibits if exhibit.get("arxiv")}
-    return {
-        aid: dict(date=dates[aid], kind="arxiv_v1_submitted",
-                  source_url=f"https://arxiv.org/abs/{aid}v1",
-                  metadata_url=f"https://api.datacite.org/dois/10.48550/arxiv.{aid}")
-        for aid in sorted(arxiv & dates.keys())
-    }
+def load_story() -> dict:
+    """导览稿在 curation/story_rooms/：00-thesis.json 是开场白，其余一室一个文件。
 
-
-def is_cc(lic: str | None) -> bool:
-    """能随开源仓库再分发的许可。带 ND 的不算：配图时裁过白边、拼过子图，可能算改动。"""
-    return bool(lic) and bool(re.search(r"creativecommons\.org|^CC[- ]?(BY|0)", lic, re.I)) and "-nd" not in lic.lower()
-
-
-def load_story() -> dict | None:
-    """导览稿。馆长的定稿在 curation/story_rooms/：00-thesis.json 是开场白，其余一室一个文件。
-
-    每室的 sections 是一段展墙文字加它讲到的展品。另外生成平铺的 anchors 和 body，
-    给只关心「这一室有哪些展品」的代码用。目录不存在时退回旧的 story.json。
+    每室的 sections 是一段展墙文字加它讲到的展品。另外生成平铺的 anchors，供首页和展品页查某件在哪一室。
     """
     rooms_dir = CURATION / "story_rooms"
-    if not rooms_dir.is_dir():
-        return load_curation_json(CURATION / "story.json") or None
     story = dict(load_curation_json(rooms_dir / "00-thesis.json"))
     story["chapters"] = []
     for p in sorted(rooms_dir.glob("[0-9][0-9]-*.json")):
         if p.name == "00-thesis.json":
             continue
         room = load_curation_json(p)
-        if not room:
-            continue
         room["anchors"] = [a for s in room["sections"] for a in s["anchors"]]
-        for lang in ("zh", "en"):
-            room[f"body_{lang}"] = "\n\n".join(s[f"text_{lang}"] for s in room["sections"])
         story["chapters"].append(room)
     return story
 
 
-def apply_curation(exhibits: list[dict], public: bool) -> dict | None:
-    """把简介、英文文案和论文配图并进展品，再生成英文模式用的 en 字段。返回导览稿。"""
-    texts = {}
-    for p in sorted(CURATION.glob("texts.part*.json")):
-        texts.update(load_curation_json(p))
-    figures = load_curation_json(CURATION / "figures.json")
-    house = load_curation_json(CURATION / "figures_house.json")
-    story = load_story()
-    rooms = load_curation_json(CURATION / "rooms.json")     # 馆长逐件定的展室。没有的展品由总图按领域和年份估
+def apply_curation(exhibits: list[dict]) -> dict:
+    """把 curation/ 里的文字和图盖到展品上，再生成英文模式用的 en 字段。返回导览稿。"""
+    texts, figures, house, rooms, fixes, skipped = (
+        load_curation_json(CURATION / f"{name}.json")
+        for name in ("texts", "figures", "figures_house", "rooms", "corrections", "skipped"))
     for e in exhibits:
-        if e["id"] in rooms:
-            e["room"] = rooms[e["id"]]
         t = texts.get(e["id"]) or {}
-        if (t.get("mechanism_zh") or "").strip():
-            e["mechanism"] = t["mechanism_zh"].strip()
-            e["mechanism_source"] = MECH_SOURCE_CURATOR
-        if t.get("basis"):
-            e["mechanism_basis"] = t["basis"]
-        f = figures.get(e["id"])
-        if f and f.get("file") and (not public or is_cc(f.get("license"))):
+        e.update(fixes.get(e["id"]) or {})
+        e["room"] = rooms.get(e["id"])          # 没有写展室的，总图按领域和年份估一个位置
+        e["mechanism"] = t.get("mechanism_zh") or e.get("mechanism")
+        if t.get("check_zh"):
+            e["verification"] = t["check_zh"]
+            for c in e["copies"][:1]:
+                c["verification"] = t["check_zh"]
+        reason = {}
+        if e["status"] == "skipped":
+            reason = skipped["exhibits"].get(e["id"]) or {}
+            reason = skipped["reasons"][reason] if isinstance(reason, str) else reason
+            e["skip_reason"] = reason.get("zh")
+        if f := figures.get(e["id"]):
             e["figure"] = {k: f.get(k) for k in ("file", "fig_no", "caption", "source_url", "license")}
-        elif e["id"] in house and (FIG_DIR.parent / house[e["id"]]["file"]).is_file():
-            h = house[e["id"]]       # 论文没有结构图的展品，用馆内按论文和代码画的图
-            e["figure"] = dict(file=h["file"], fig_no=None, caption=h.get("caption_en"), caption_zh=h.get("caption_zh"), source_url=None, license=None, house=True)
+        elif h := house.get(e["id"]):           # 论文没有结构图的展品，用我按论文和代码画的图
+            e["figure"] = dict(file=h["file"], caption=h.get("caption_en"), caption_zh=h.get("caption_zh"), house=True)
+        else:
+            e["figure"] = None
         e["missing"] = missing_fields(e)
-        lic_key = e.get("license")
         en = dict(
             title=title_en(e.get("title")), venue=table_en(VENUE_EN, "venue", e.get("venue")),
             authors=authors_en(e.get("authors")), mechanism=ascii_only(t.get("mechanism_en")),
             verification=ascii_only(t.get("check_en")) if e.get("verification") else None,
-            license=license_en(lic_key, e.get("license_note")),
+            skip_reason=reason.get("en"), license=table_en(LICENSE_EN, "license", e.get("license")),
             module_type=table_en(MTYPE_EN, "module_type", e.get("module_type")),
             domain=table_en(DOMAIN_EN, "domain", e.get("domain")), guo=guo_en(e.get("guo")),
-            year_source=table_en(YEAR_SOURCE_EN, "year_source", e.get("year_source")),
         )
         e["en"] = {k: v for k, v in en.items() if v}
-        for c in e["copies"]:
+        for i, c in enumerate(e["copies"]):
             cen = dict(
                 name=ascii_only(re.sub(r"-(官方原版|论文复现)$", "", c.get("name_en") or "")),
-                license=license_en(license_key(c.get("license")), c.get("license")),
-                verification=e["en"].get("verification") if c.get("verification") and c["verification"] == e.get("verification") else None,
-                verification_source=table_en(VER_SOURCE_EN, "verification_source", c.get("verification_source")),
+                license=table_en(LICENSE_EN, "license", c.get("license")),
+                verification=e["en"].get("verification") if i == 0 and c.get("verification") else None,
             )
             c["en"] = {k: v for k, v in cen.items() if v}
-    return story
+    return load_story()
 
 
 # ---------------------------------------------------------------- 谱系
@@ -1053,13 +991,13 @@ def build_lineage(exhibits: list[dict]) -> list[dict]:
             names.setdefault(n, []).append(e)
     edges, seen = [], set()
 
-    def add(child, parent, rule, evidence, evidence_en):
+    def add(child, parent, rule):
         if child is parent or (child["id"], parent["id"]) in seen:
             return
         if child["year"] and parent["year"] and parent["year"] > child["year"]:
             return
         seen.add((child["id"], parent["id"]))
-        edges.append(dict(source=parent["id"], target=child["id"], rule=rule, evidence=evidence, evidence_en=evidence_en))
+        edges.append(dict(source=parent["id"], target=child["id"], rule=rule))
 
     def mentions(text, name):
         return re.search(rf"(?<![A-Za-z0-9-]){re.escape(name)}(?![A-Za-z0-9])", text) is not None
@@ -1070,8 +1008,7 @@ def build_lineage(exhibits: list[dict]) -> list[dict]:
         if m and (m.group(2) == "++" or int(m.group(2)) >= 2):
             stem = m.group(1).rstrip("- ")
             for cand in names.get(stem, []) + names.get(stem + "v1", []) + names.get(stem + "-1", []):
-                add(e, cand, "名称版本号", f"{e['name_en']} 是 {cand['name_en']} 的后续版本（名称编号）",
-                    f"{e['name_en']} follows {cand['name_en']} (version number in the name)")
+                add(e, cand, "名称版本号")
         # 规则 2：论文题目点名另一件展品。去掉：被更长匹配包住的短匹配、同一篇论文里的另一个模块、
         # 题目开头的模型名恰好是对方名字（同缩写撞名）、普通英文词组成的名字。
         if e.get("title"):
@@ -1089,8 +1026,8 @@ def build_lineage(exhibits: list[dict]) -> list[dict]:
                 for c in names[n]:
                     if same_paper(e, c):
                         continue
-                    add(e, c, "题目点名", f"论文题目：{t}", f"Paper title: {t}" if ascii_only(t) else None)
-        # 规则 3：队列备注里同一句话点名另一件展品，并带关系动词
+                    add(e, c, "题目点名")
+        # 规则 3：收集时的备注里同一句话点名另一件展品，并带关系动词
         note = e.get("mechanism") or ""
         for sent in re.split(r"(?<=。)", note):
             if not re.search(REL_VERB, sent):
@@ -1098,7 +1035,7 @@ def build_lineage(exhibits: list[dict]) -> list[dict]:
             for n, cands in names.items():
                 if n != e["name_en"] and len(n) >= 3 and mentions(sent, n):
                     for c in cands:
-                        add(e, c, "备注写明", f"队列备注：{sent.strip()}", None)
+                        add(e, c, "备注写明")
     return transitive_reduce(edges)
 
 
@@ -1143,7 +1080,7 @@ def venue_key(v: str | None) -> str | None:
     return VENUE_ALIAS.get(v, v) or None
 
 
-def build_graph(exhibits: list[dict], edges: list[dict], ext: dict) -> dict:
+def build_graph(exhibits: list[dict], edges: list[dict], directions: dict) -> dict:
     """知识图谱：展品和它们共有的展厅、扫描方向、出处、仓库、年份。边只用已有字段，不推断新关系。"""
     nodes: dict[str, dict] = {}
     links: list[dict] = []
@@ -1170,7 +1107,7 @@ def build_graph(exhibits: list[dict], edges: list[dict], ext: dict) -> dict:
             else:
                 links.append(dict(source=e["id"], target=fid, kind="hall"))
         if e.get("direction"):
-            d = ext["directions"][e["direction"]]
+            d = directions[e["direction"]]
             did = hub(f"dir:{e['direction']}", "direction", f"{e['direction']}. {d['zh']}", f"{e['direction']}. {d.get('en') or d['zh']}")
             links.append(dict(source=e["id"], target=did, kind="direction"))
         v = venue_key(e.get("venue"))
@@ -1198,7 +1135,7 @@ def build_graph(exhibits: list[dict], edges: list[dict], ext: dict) -> dict:
     return dict(nodes=list(nodes.values()), links=links)
 
 
-def build_halls(exhibits, ext):
+def build_halls(exhibits, directions):
     by_field = defaultdict(lambda: defaultdict(int))
     for e in exhibits:
         for h in e["halls"]:
@@ -1209,66 +1146,45 @@ def build_halls(exhibits, ext):
                            tasks=[dict(task=t, en=FIELD_EN.get(t), count=n)
                                   for t, n in sorted(tasks.items(), key=lambda x: -x[1]) if t]))
     dirs = []
-    for k in sorted(ext["directions"]):
-        d = ext["directions"][k]
+    for k in sorted(directions):
+        d = directions[k]
         n = sum(1 for e in exhibits if e.get("direction") == k)
         dirs.append(dict(key=k, zh=d["zh"], en=d.get("en"), scanned=d.get("scanned", False), count=n))
     return dict(fields=fields, directions=dirs)
 
 
-def build_census(exhibits, queue, repro, ext):
-    rows = []
-    for k in sorted(ext["directions"]):
-        d = ext["directions"][k]
-        es = [e for e in exhibits if e.get("direction") == k]
-        rows.append(dict(key=k, zh=d["zh"], en=d.get("en"), scanned=d.get("scanned", False),
-                         sources=d.get("sources", []),
-                         collected=sum(e["status"] == "collected" for e in es),
-                         pending=sum(e["status"] == "pending" for e in es),
-                         candidate=sum(e["status"] == "candidate" for e in es),
-                         skipped=sum(e["status"] == "skipped" for e in es)))
-    seg = defaultdict(Counter)
-    for q in queue:
-        seg[q["segment"]][q["status"]] += 1
-    rseg = Counter(q["status"] for q in repro)
-    skipped = [dict(name=q["name_en"], queue=q["queue"], no=q["no"], segment=q["segment"],
-                    year=q["year"], reason=q["note"]) for q in queue + repro if q["status"] == "跳过"]
-    fields = defaultdict(Counter)
+def build_census(exhibits, directions):
+    def counts(es):
+        return {st: sum(e["status"] == st for e in es) for st in ("collected", "pending", "candidate", "skipped")}
+
+    rows = [dict(key=k, scanned=directions[k].get("scanned", False),
+                 **counts([e for e in exhibits if e.get("direction") == k])) for k in sorted(directions)]
+    fields = defaultdict(list)
     for e in exhibits:
-        f = e["halls"][0]["field"] if e["halls"] else "未归属"
-        fields[f][e["status"]] += 1
-    return dict(directions=rows, segments={k: dict(v) for k, v in sorted(seg.items())},
-                repro=dict(rseg), skipped=skipped, no_official_code=load_no_code_list(),
-                fields={k: dict(v) for k, v in fields.items()}, pending_directions=ext["pending"])
+        fields[e["halls"][0]["field"] if e["halls"] else "未归属"].append(e)
+    skipped = [e["id"] for e in exhibits if e["status"] == "skipped"]
+    return dict(directions=rows, fields={k: counts(v) for k, v in fields.items()}, skipped=skipped)
 
 
-def main(argv: list[str]) -> None:
-    public = "--public" in argv
-    data, code = build(public)
+def main() -> None:
+    data, code = build()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    (OUT_DIR / "museum.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    (OUT_DIR / "code.json").write_text(json.dumps(code, ensure_ascii=False), encoding="utf-8")
+    (OUT_DIR / "museum.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    (OUT_DIR / "code.json").write_text(json.dumps(code, ensure_ascii=False), encoding="utf-8", newline="\n")
     ex = data["exhibits"]
-    st = Counter(e["status"] for e in ex)
-    miss = sum(1 for e in ex if e["status"] == "collected" and set(e["missing"]) - {"formula"})
-    mc = Counter(m for e in ex if e["status"] == "collected" for m in e["missing"])
-    print(f"展品 {len(ex)} 件：" + "，".join(f"{k} {v}" for k, v in st.items()))
-    print(f"馆藏副本 {sum(len(e['copies']) for e in ex)} 份")
-    print(f"已入藏且缺公式以外字段的展品 {miss} 件；按字段：{dict(mc)}")
-    print(f"谱系边 {len(data['edges'])} 条：{dict(Counter(e['rule'] for e in data['edges']))}")
-    print(f"照论文复现代码 {len(code)} 份")
-    figs = [e["figure"] for e in ex if e.get("figure")]
-    print(f"手写简介 {sum(e.get('mechanism_source') == MECH_SOURCE_CURATOR for e in ex)} 件，英文简介 {sum('mechanism' in e['en'] for e in ex)} 件，"
-          f"论文配图 {len(figs)} 张，导览 {len((data['story'] or {}).get('chapters', []))} 室")
+    print("底稿：" + ("收藏库" if LIB else "已有的 site/data/museum.json"))
+    print(f"展品 {len(ex)} 件：" + "，".join(f"{k} {v}" for k, v in Counter(e["status"] for e in ex).items()))
+    print(f"谱系连线 {len(data['edges'])} 条，论文配图 {sum(bool(e['figure']) and not e['figure'].get('house') for e in ex)} 张，"
+          f"自绘图 {sum(bool(e['figure']) and bool(e['figure'].get('house')) for e in ex)} 张，自己写的代码 {len(code)} 份")
     for kind, vals in sorted(unmapped.items()):
-        print(f"英文对照表缺 {kind} 的 {len(vals)} 个取值，英文模式不显示：{'、'.join(sorted(vals))}")
-    if public and FIG_DIR.is_dir():
-        used = {Path(f["file"]).name for f in figs}
-        extra = [p.name for p in FIG_DIR.iterdir() if p.is_file() and p.name not in used]
-        print(f"--public：只带 Creative Commons 许可的 {len(figs)} 张图。site/figures/ 里另有 {len(extra)} 个文件没有引用，上传前排除它们。")
+        print(f"{kind} 有 {len(vals)} 个取值没有英文，英文模式不显示：{'、'.join(sorted(vals))}")
+    for what, bad in (("测试结果自相矛盾，在 curation/texts.json 里改写", [e["id"] for e in ex if contradictory(e["verification"])]),
+                      ("没有简介", [e["id"] for e in ex if not e["mechanism"]]),
+                      ("没有写明没收的原因，补到 curation/skipped.json", [e["id"] for e in ex if e["status"] == "skipped" and not e["skip_reason"]])):
+        if bad:
+            print(f"{what}：{'、'.join(bad)}")
 
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
-    main(sys.argv[1:])
+    main()

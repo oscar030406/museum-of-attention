@@ -1,4 +1,7 @@
-"""下载馆内论文的出处数据。浏览器只读 build_data.py 生成的本地文件。"""
+"""从 OpenAlex 下载馆内论文之间的引用，写到 curation/paper_citations.json。
+
+用法：python fetch_paper_metadata.py，然后运行 build_data.py。
+"""
 from __future__ import annotations
 
 import argparse
@@ -15,7 +18,6 @@ CURATION = ROOT / "curation"
 MUSEUM = ROOT / "site" / "data" / "museum.json"
 WORK_ID = re.compile(r"W[1-9][0-9]*")
 OPENALEX = "https://api.openalex.org/works"
-DATACITE = "https://api.datacite.org/dois"
 
 
 def identifiers(exhibit: dict) -> set[str]:
@@ -50,7 +52,7 @@ def get_json(url: str, query: dict) -> dict:
 
 
 def fetch_cached(name: str, requested: set[str], lookup, batch_size: int, retry_missing: bool) -> dict:
-    path = CURATION / "cache" / "rea" / f"{name}-lookup.json"
+    path = CURATION / "cache" / f"{name}-lookup.json"
     cache = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     todo = sorted(key for key in requested if key not in cache or (retry_missing and cache[key] is None))
     for offset in range(0, len(todo), batch_size):
@@ -98,42 +100,12 @@ def paper_citations(exhibits: list[dict], retry_missing: bool) -> None:
           f"{sum(map(len, data['references'].values()))} in-collection references")
 
 
-def datacite_dates(batch: list[str]) -> dict:
-    prefix = "10.48550/arxiv."
-    query = "doi:(" + " OR ".join(f'"{prefix}{aid}"' for aid in batch) + ")"
-    result = get_json(DATACITE, {"query": query, "fields[dois]": "doi,dates", "page[size]": len(batch)})
-    if result["meta"]["total"] != len(result["data"]):
-        raise ValueError("DataCite returned an incomplete batch")
-    dates = {}
-    for record in result["data"]:
-        aid = record["id"].lower().removeprefix(prefix)
-        if aid not in batch:
-            continue
-        submitted = {
-            item["date"][:10] for item in record["attributes"]["dates"]
-            if item["dateType"] == "Submitted" and item.get("dateInformation") == "v1"
-            and re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:T.*Z)?", item["date"])
-        }
-        if len(submitted) == 1:
-            dates[aid] = submitted.pop()
-    return dates
-
-
-def paper_dates(exhibits: list[dict], retry_missing: bool) -> None:
-    arxiv = {e["arxiv"] for e in exhibits if e.get("arxiv")}
-    dates = fetch_cached("datacite-v1", arxiv, datacite_dates, 25, retry_missing)
-    write_json(CURATION / "paper_dates.json", {"provider": "DataCite", "arxiv_v1_submitted": dates})
-    print(f"DataCite: {len(dates)}/{len(arxiv)} arXiv identifiers with v1 submission dates")
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    actions = {"citations": paper_citations, "dates": paper_dates}
-    parser.add_argument("dataset", choices=actions)
     parser.add_argument("--retry-missing", action="store_true", help="retry identifiers that previously returned no record")
     args = parser.parse_args()
     try:
-        actions[args.dataset](json.loads(MUSEUM.read_text(encoding="utf-8"))["exhibits"], args.retry_missing)
+        paper_citations(json.loads(MUSEUM.read_text(encoding="utf-8"))["exhibits"], args.retry_missing)
     except HTTPError as error:
         parser.exit(1, f"Metadata request failed (HTTP {error.code}). Run the same command to resume.\n")
     except (URLError, TimeoutError, ValueError) as error:
