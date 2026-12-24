@@ -1,7 +1,7 @@
 // 把第三方库和字体放进站内，网站运行时不请求任何外部域名。
 // 用法：cd vendor-build && npm ci && npm run build
 import { build } from "esbuild";
-import { copyFileSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,7 +12,9 @@ const pkg = JSON.parse(readFileSync(join(here, "package.json"), "utf8"));
 
 // 1. 3D 图谱：3d-force-graph、three、泛光通道和输出通道（负责色彩空间转换）打成一个文件，three 只有一份
 mkdirSync(join(site, "vendor"), { recursive: true });
-await build({
+const { metafile } = await build({
+  absWorkingDir: here,
+  metafile: true,
   stdin: {
     contents: `
       import ForceGraph3D from "3d-force-graph";
@@ -31,19 +33,13 @@ await build({
   outfile: join(site, "vendor", "graph3d.min.js"),
 });
 
-await build({
-  stdin: {
-    contents: 'export { default } from "openseadragon";',
-    resolveDir: here,
-  },
-  bundle: true,
-  minify: true,
-  format: "esm",
-  target: "es2020",
-  legalComments: "eof",
-  outfile: join(site, "vendor", "openseadragon.min.js"),
-});
-copyFileSync(join(nm, "openseadragon", "LICENSE.txt"), join(site, "vendor", "LICENSE-OpenSeadragon.txt"));
+// 打进这个文件的每个包都附上它的许可证原文
+const packed = [...new Set(Object.keys(metafile.inputs).map(f => /^node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(f)?.[1]).filter(Boolean))].sort();
+writeFileSync(join(site, "vendor", "LICENSES.txt"), packed.map(name => {
+  const { version, license } = JSON.parse(readFileSync(join(nm, name, "package.json"), "utf8"));
+  const file = readdirSync(join(nm, name)).find(f => /^licen[cs]e/i.test(f));
+  return `${name} ${version} (${license})\n\n${file ? readFileSync(join(nm, name, file), "utf8").replace(/\r/g, "").trim() : "No licence file in the package."}\n`;
+}).join("\n" + "-".repeat(72) + "\n\n"));
 
 // 2. 字体：Archivo 可变字体（字重和字宽两个轴）与 IBM Plex Mono，连同许可证
 const fonts = join(site, "fonts");
